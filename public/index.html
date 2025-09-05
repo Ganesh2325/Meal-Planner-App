@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MealMaker - Your Personal Diet Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+       
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .hidden {
+            display: none;
+        }
+        .chat-bubble-user {
+            background-color: #34D399; 
+            color: white;
+        }
+        .chat-bubble-ai {
+            background-color: #F3F4F6;
+            color: #1F2937;
+        }
+        html.dark .chat-bubble-ai {
+             background-color: #374151;
+             color: #F9FAFB;
+        }
+        #chat-window {
+            scroll-behavior: smooth;
+        }
+        .auth-error {
+            background-color: #fef2f2;
+            color: #dc2626;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .auth-success {
+            background-color: #f0fdf4;
+            color: #16a34a;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        #streak-notification, #custom-notification {
+            transition: all 0.5s ease-in-out;
+        }
+    
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #10B981;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #10B981; 
+        }
+      
+        #recipe-content h4 {
+            font-size: 1.125rem; 
+            font-weight: 600; 
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            color: #16a34a; 
+        }
+        html.dark #recipe-content h4 {
+            color: #34D399; 
+        }
+        #recipe-content ul, #recipe-content ol {
+            list-style-position: inside;
+            padding-left: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        #recipe-content li {
+            margin-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+
+    <div id="app" class="max-w-md mx-auto bg-white dark:bg-gray-800 shadow-lg rounded-lg h-screen flex flex-col">
+        <header class="p-4 border-b border-gray-200 dark:border-gray-700">
+            <h1 class="text-2xl font-bold text-center text-green-600">MealMaker</h1>
+        </header>
+
+        <div id="app-loader" class="flex-grow flex flex-col justify-center items-center p-4">
+             <i class="fas fa-spinner fa-spin text-green-500 text-4xl"></i>
+             <p class="mt-3 text-gray-600 dark:text-gray-400">Loading Your Experience...</p>
+        </div>
+
+      
+        <div id="auth-container" class="hidden flex-grow flex flex-col justify-center items-center p-8">
+            
+            <div id="login-page" class="w-full">
+                 <div id="login-error" class="auth-error hidden"></div>
+                <h2 class="text-3xl font-bold text-center text-green-600 mb-2">Welcome Back!</h2>
+                <p class="text-center text-gray-500 dark:text-gray-400 mb-8">Log in to continue your health journey.</p>
+                <input type="email" id="login-email" placeholder="Email" class="w-full p-3 mb-4 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded-lg border-2 border-transparent focus:border-green-500 focus:outline-none">
+                <input type="password" id="login-password" placeholder="Password" class="w-full p-3 mb-4 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded-lg border-2 border-transparent focus:border-green-500 focus:outline-none">
+                <button id="login-button" class="w-full bg-green-500 text-white p-3 rounded-lg font-semibold hover:bg-green-600 transition-colors">Login</button>
+                <p class="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
+                    Don't have an account? <a href="#" id="show-signup" class="text-green-500 font-semibold hover:underline">Sign Up</a>
+                </p>
+            </div>
+
+          
+            <div id="signup-page" class="w-full hidden">
+                <div id="signup-error" class="auth-error hidden"></div>
+                <h2 class="text-3xl font-bold text-center text-green-600 mb-2">Join MealMaker</h2>
+                <p class="text-center text-gray-500 dark:text-gray-400 mb-8">Create an account to start your journey.</p>
+                <input type="text" id="signup-name" placeholder="Full Name" class="w-full p-3 mb-4 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded-lg border-2 border-transparent focus:border-green-500 focus:outline-none">
+                <input type="email" id="signup-email" placeholder="Email" class="w-full p-3 mb-4 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded-lg border-2 border-transparent focus:border-green-500 focus:outline-none">
+                <input type="password" id="signup-password" placeholder="Password" class="w-full p-3 mb-4 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded-lg border-2 border-transparent focus:border-green-500 focus:outline-none">
+                <button id="signup-button" class="w-full bg-green-500 text-white p-3 rounded-lg font-semibold hover:bg-green-600 transition-colors">Create Account</button>
+                <p class="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
+                    Already have an account? <a href="#" id="show-login" class="text-green-500 font-semibold hover:underline">Log In</a>
+                </p>
+            </div>
+        </div>
+
+    
+        <div id="main-app" class="hidden flex-grow flex flex-col">
+         
+            <div id="streak-notification" class="hidden p-3 bg-red-100 text-red-800 text-sm text-center font-medium"></div>
+            <div id="custom-notification" class="hidden absolute top-4 left-1/2 -translate-x-1/2 w-11/12 max-w-sm bg-green-500 text-white p-4 rounded-lg shadow-lg z-50">
+                <p id="notification-message"></p>
+            </div>
+
+
+            <main id="main-content" class="flex-grow overflow-y-auto">
+               
+                <div id="dashboard-section" class="p-4">
+                     <div class="relative h-64 bg-gray-900 rounded-lg overflow-hidden group">
+                        <video id="camera-feed" class="w-full h-full object-cover" autoplay playsinline></video>
+                        <canvas id="camera-canvas" class="hidden"></canvas>
+                        <div class="absolute inset-0 bg-black bg-opacity-40 flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="fas fa-camera text-4xl"></i>
+                            <p class="mt-2">Center your meal in the frame</p>
+                        </div>
+                    </div>
+                    <button id="snap-button" class="w-full bg-green-500 text-white p-4 rounded-lg font-semibold mt-4 hover:bg-green-600 transition-colors text-lg flex items-center justify-center">
+                        <i class="fas fa-camera mr-3"></i> Snap Food!
+                    </button>
+                    <input type="file" id="image-upload" accept="image/*" class="hidden">
+                    
+                    <div id="camera-permission-error" class="hidden text-center p-6 bg-yellow-100 text-yellow-800 rounded-lg mt-4">
+                        <i class="fas fa-exclamation-triangle text-3xl mb-3"></i>
+                        <h3 class="font-bold">Camera Access Denied</h3>
+                        <p class="mt-2 text-sm">MealMaker needs camera access to snap your food. Please enable camera permissions in your browser settings and refresh the page.</p>
+                        <p class="mt-4 text-sm">Alternatively, you can upload a photo.</p>
+                        <button id="upload-fallback-button" class="mt-4 bg-green-500 text-white p-3 rounded-lg font-semibold hover:bg-green-600 transition-colors">
+                            <i class="fas fa-upload mr-2"></i> Upload a Photo
+                        </button>
+                    </div>
+
+                   
+                    <div id="meal-info" class="mt-4 hidden">
+                        <h3 class="text-2xl font-bold dark:text-white" id="meal-name"></h3>
+                        <div class="mt-4 space-y-3">
+                            <div><h4 class="font-semibold text-green-600">Calories</h4><p id="meal-calories"></p></div>
+                            <div><h4 class="font-semibold text-green-600">Ingredients</h4><p id="meal-ingredients"></p></div>
+                            <div><h4 class="font-semibold text-green-600">Health Benefits</h4><p id="meal-uses"></p></div>
+                             <div><h4 class="font-semibold text-green-600">Recommended For</h4><p id="meal-recommendations"></p></div>
+                        </div>
+                        <button id="generate-recipe-button" class="hidden w-full bg-blue-500 text-white p-3 rounded-lg font-semibold mt-6 hover:bg-blue-600 transition-colors">✨ Generate Recipe</button>
+                    </div>
+                    
+                  
+                    <div id="recipe-display" class="mt-6 hidden bg-gray-50 dark:bg-gray-700 rounded-lg p-6 shadow-md"><h3 class="text-2xl font-bold" id="recipe-title"></h3><div id="recipe-content"></div></div>
+                    <button id="snap-again-button" class="hidden w-full bg-gray-500 text-white p-3 rounded-lg font-semibold mt-6 hover:bg-gray-600 transition-colors"><i class="fas fa-redo-alt mr-2"></i> Snap Again</button>
+                    
+                    <div id="loader" class="hidden text-center p-8"><i class="fas fa-spinner fa-spin text-green-500 text-4xl"></i><p class="mt-2 text-gray-600 dark:text-gray-400">Analyzing your meal...</p></div>
+                    
+                    <div id="error-message" class="hidden mt-4 p-4 bg-red-100 text-red-700 rounded-lg text-center"></div>
+                </div>
+
+               
+                <div id="calories-section" class="hidden p-4">
+                    <h2 class="text-2xl font-bold mb-4 dark:text-white">Daily Calories Goal</h2>
+                    <div class="text-center p-8 bg-green-50 dark:bg-gray-700 rounded-lg">
+                        <p class="text-lg text-gray-600 dark:text-gray-300">Today's Intake</p>
+                        <p class="text-5xl font-bold text-green-600 dark:text-green-400 my-2"><span id="current-calories">0</span> / <span id="goal-calories">2000</span></p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">kcal</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-4 mt-4"><div id="calorie-progress" class="bg-green-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div></div>
+                    </div>
+                     <div class="mt-6"><h3 class="font-semibold mb-3 dark:text-white">My Badges</h3><div id="badges-container" class="flex flex-wrap gap-4 justify-center"><div id="no-badges-message" class="text-center text-gray-400 p-4">No badges earned yet. Snap meals to start!</div></div></div>
+                </div>
+
+                
+                <div id="profile-section" class="hidden p-4">
+                    <h2 class="text-2xl font-bold mb-6 text-center dark:text-white">My Profile</h2>
+                    <div class="flex flex-col items-center">
+                        <div class="w-24 h-24 rounded-full bg-gray-300 dark:bg-gray-600 mb-4 flex items-center justify-center"><i class="fas fa-user text-4xl text-gray-500 dark:text-gray-400"></i></div>
+                        <p class="text-xl font-semibold" id="profile-name">User Name</p>
+                        <p class="text-gray-500 dark:text-gray-400" id="profile-email">user@example.com</p>
+                        <div class="mt-8 w-full max-w-sm"><h3 class="font-semibold mb-3 text-center dark:text-white">My Badges</h3><div id="profile-badges-container" class="flex flex-wrap gap-4 justify-center"><div id="profile-no-badges" class="text-center text-gray-400 p-4">No badges yet.</div></div></div>
+                        <button id="logout-button" class="mt-8 w-full max-w-xs bg-red-500 text-white p-3 rounded-lg font-semibold hover:bg-red-600 transition-colors">Logout</button>
+                    </div>
+                </div>
+
+                <div id="settings-section" class="hidden p-4">
+                     <h2 class="text-2xl font-bold mb-6 dark:text-white">Settings</h2>
+                     <div class="space-y-4">
+                         <div class="flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"><label for="dark-mode-toggle" class="font-medium">Dark Mode</label><div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in"><input type="checkbox" name="toggle" id="dark-mode-toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/><label for="dark-mode-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 dark:bg-gray-600 cursor-pointer"></label></div></div>
+                         <button id="notifications-button" class="w-full text-left flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"><span>Notifications</span><i class="fas fa-chevron-right text-gray-400"></i></button>
+                         <button id="privacy-button" class="w-full text-left flex justify-between items-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg"><span>Privacy</span><i class="fas fa-chevron-right text-gray-400"></i></button>
+                     </div>
+                </div>
+
+                <div id="chat-section" class="hidden flex flex-col h-full bg-white dark:bg-gray-800">
+                    <h2 class="text-2xl font-bold p-4 pb-2 dark:text-white">AI Nutritionist ✨</h2>
+                    <div id="chat-window" class="flex-grow bg-gray-50 dark:bg-gray-900 p-4 overflow-y-auto space-y-4"><div class="flex justify-start"><div class="chat-bubble-ai p-3 rounded-lg max-w-xs lg:max-w-md">Hello! I'm your AI Nutritionist. Ask me anything about food, diet, and healthy eating.</div></div></div>
+                    <div id="chat-loader" class="hidden flex items-center justify-start p-4"><div class="chat-bubble-ai p-3 rounded-lg"><i class="fas fa-spinner fa-spin"></i></div></div>
+                    <div class="flex p-4 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700"><input type="text" id="chat-input" placeholder="Type your question..." class="w-full p-3 bg-gray-100 dark:bg-gray-700 dark:text-gray-200 rounded-l-lg border-2 border-transparent focus:border-green-500 focus:outline-none" disabled><button id="send-chat-button" class="bg-green-500 text-white px-6 rounded-r-lg font-semibold hover:bg-green-600 transition-colors disabled:bg-gray-400" disabled>Send</button></div>
+                </div>
+            </main>
+
+            <nav class="w-full bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex justify-around">
+                <button data-section="dashboard-section" class="nav-button flex-1 p-4 text-center text-green-500"><i class="fas fa-camera text-xl"></i><span class="block text-xs font-medium">Snap</span></button>
+                <button data-section="calories-section" class="nav-button flex-1 p-4 text-center text-gray-400 dark:text-gray-500"><i class="fas fa-fire-alt text-xl"></i><span class="block text-xs font-medium">Calories</span></button>
+                <button data-section="chat-section" class="nav-button flex-1 p-4 text-center text-gray-400 dark:text-gray-500"><i class="fas fa-comments text-xl"></i><span class="block text-xs font-medium">Chat</span></button>
+                <button data-section="profile-section" class="nav-button flex-1 p-4 text-center text-gray-400 dark:text-gray-500"><i class="fas fa-user text-xl"></i><span class="block text-xs font-medium">Profile</span></button>
+                <button data-section="settings-section" class="nav-button flex-1 p-4 text-center text-gray-400 dark:text-gray-500"><i class="fas fa-cog text-xl"></i><span class="block text-xs font-medium">Settings</span></button>
+            </nav>
+        </div>
+        
+        <div id="settings-overlay-container" class="hidden">
+      
+            <div id="privacy-page" class="hidden absolute inset-0 bg-white dark:bg-gray-900 p-4 flex flex-col z-20 overflow-y-auto">
+                 <div class="flex items-center mb-6"><button id="close-privacy-page" class="mr-4"><i class="fas fa-arrow-left text-xl"></i></button><h2 class="text-2xl font-bold">Privacy & Policy</h2></div>
+                 <div class="prose dark:prose-invert max-w-full text-sm">
+                    <h4>Terms and Conditions</h4>
+                    <p>Welcome to MealMaker! These terms and conditions outline the rules and regulations for the use of MealMaker's Application.</p>
+                    <p>By accessing this app we assume you accept these terms and conditions. Do not continue to use MealMaker if you do not agree to take all of the terms and conditions stated on this page.</p>
+                    <h4>Privacy Policy</h4>
+                    <p>We employ the use of cookies. By accessing MealMaker, you agreed to use cookies in agreement with the MealMaker's Privacy Policy. Your data, including name, email, and health metrics, are stored securely using Firebase. We do not share your personal data with third parties without your consent.</p>
+                    <h4>Disclaimer</h4>
+                    <p>The information provided by the AI Nutritionist is for informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.</p>
+                 </div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+       
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', () => {
+           
+            const appLoader = document.getElementById('app-loader');
+            const showSignup = document.getElementById('show-signup'), showLogin = document.getElementById('show-login');
+            const loginPage = document.getElementById('login-page'), signupPage = document.getElementById('signup-page');
+            const authContainer = document.getElementById('auth-container'), mainApp = document.getElementById('main-app');
+            const loginButton = document.getElementById('login-button'), signupButton = document.getElementById('signup-button');
+            const logoutButton = document.getElementById('logout-button');
+            const navButtons = document.querySelectorAll('.nav-button');
+            const video = document.getElementById('camera-feed'), canvas = document.getElementById('camera-canvas');
+            const snapButton = document.getElementById('snap-button'), snapAgainButton = document.getElementById('snap-again-button');
+            const mealInfo = document.getElementById('meal-info'), loader = document.getElementById('loader');
+            const errorMessage = document.getElementById('error-message'), cameraPermissionError = document.getElementById('camera-permission-error');
+            const uploadFallbackButton = document.getElementById('upload-fallback-button'), imageUpload = document.getElementById('image-upload');
+            const generateRecipeButton = document.getElementById('generate-recipe-button');
+            const recipeDisplay = document.getElementById('recipe-display');
+            const chatWindow = document.getElementById('chat-window'), chatInput = document.getElementById('chat-input'), sendChatButton = document.getElementById('send-chat-button');
+            const chatLoader = document.getElementById('chat-loader');
+            const streakNotification = document.getElementById('streak-notification');
+            
+           
+            const darkModeToggle = document.getElementById('dark-mode-toggle');
+            const notificationsButton = document.getElementById('notifications-button');
+            const privacyButton = document.getElementById('privacy-button');
+            const settingsOverlayContainer = document.getElementById('settings-overlay-container');
+            const privacyPage = document.getElementById('privacy-page');
+            const closePrivacyPage = document.getElementById('close-privacy-page');
+
+            const sections = {
+                'dashboard-section': document.getElementById('dashboard-section'),
+                'calories-section': document.getElementById('calories-section'),
+                'profile-section': document.getElementById('profile-section'),
+                'settings-section': document.getElementById('settings-section'),
+                'chat-section': document.getElementById('chat-section'),
+            };
+
+        
+            let currentMealData = null; 
+            let userData = { currentCalories: 0, goalCalories: 2000, badges: [] };
+            let unsubscribeUser = null; 
+            
+  
+            let app, auth, db, userId;
+            const geminiApiKey = "AIzaSyCF_tEq6866McM6LhbuglC4oz4t54bfW5o"; // This will be handled by the execution environment
+            const model = "gemini-2.5-flash-preview-05-20";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
+
+            function initializeFirebase() {
+                 try {
+                    const firebaseConfig = {
+                      apiKey: "AIzaSyBKijDZsX3n43z63J0AvALs32EdvQNimqM",
+                      authDomain: "mealplanner-2bd6b.firebaseapp.com",
+                      projectId: "mealplanner-2bd6b",
+                      storageBucket: "mealplanner-2bd6b.firebasestorage.app",
+                      messagingSenderId: "244845347613",
+                      appId: "1:244845347613:web:9aa360bb00ca672aee17f4",
+                      measurementId: "G-N546SSBHB8"
+                    };
+                    app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    setupAuthListener();
+                } catch (e) {
+                    console.error("Firebase initialization failed:", e);
+                    appLoader.innerHTML = '<p class="text-red-500">Error: Could not connect to services.</p>';
+                }
+            }
+            
+            function setupAuthListener() {
+                onAuthStateChanged(auth, user => {
+                    if (unsubscribeUser) unsubscribeUser(); 
+
+                    if (user) {
+                        userId = user.uid;
+                        const userDocRef = doc(db, 'users', userId);
+                        unsubscribeUser = onSnapshot(userDocRef, (docSnap) => {
+                            if (docSnap.exists()) {
+                                userData = docSnap.data();
+                                handleDailyLoginChecks(userData); 
+                                updateAllUI();
+                            }
+                        });
+                        appLoader.classList.add('hidden');
+                        authContainer.classList.add('hidden');
+                        mainApp.classList.remove('hidden');
+                        initializeCamera();
+                    } else {
+                        userId = null;
+                        userData = { currentCalories: 0, goalCalories: 2000, badges: [] };
+                        appLoader.classList.add('hidden');
+                        mainApp.classList.add('hidden');
+                        authContainer.classList.remove('hidden');
+                        updateAllUI(); 
+                    }
+                });
+            }
+
+            showSignup.addEventListener('click', (e) => { e.preventDefault(); loginPage.classList.add('hidden'); signupPage.classList.remove('hidden'); });
+            showLogin.addEventListener('click', (e) => { e.preventDefault(); signupPage.classList.add('hidden'); loginPage.classList.remove('hidden'); });
+            signupButton.addEventListener('click', handleEmailSignup);
+            loginButton.addEventListener('click', handleEmailLogin);
+            logoutButton.addEventListener('click', () => signOut(auth));
+            navButtons.forEach(button => button.addEventListener('click', () => switchSection(button.dataset.section)));
+            snapButton.addEventListener('click', handleSnap);
+            uploadFallbackButton.addEventListener('click', () => imageUpload.click());
+            imageUpload.addEventListener('change', handleImageUpload);
+            snapAgainButton.addEventListener('click', resetSnapView);
+            generateRecipeButton.addEventListener('click', generateRecipe);
+            sendChatButton.addEventListener('click', handleChatSend);
+            chatInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') { handleChatSend(); } sendChatButton.disabled = chatInput.value.trim() === ''; });
+            darkModeToggle.addEventListener('change', toggleDarkMode);
+            notificationsButton.addEventListener('click', showRandomNotification);
+            privacyButton.addEventListener('click', showPrivacyPage);
+            closePrivacyPage.addEventListener('click', () => { settingsOverlayContainer.classList.add('hidden'); privacyPage.classList.add('hidden'); });
+
+            function handleEmailSignup(e) {
+                e.preventDefault();
+                const nameInput = document.getElementById('signup-name');
+                const emailInput = document.getElementById('signup-email');
+                const passwordInput = document.getElementById('signup-password');
+                const name = nameInput.value.trim();
+                const email = emailInput.value.trim();
+                const password = passwordInput.value;
+                const errorDiv = document.getElementById('signup-error');
+
+                if (!name || !email || !password) {
+                    showAuthError(errorDiv, "All fields are required.");
+                    return;
+                }
+                
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    showAuthError(errorDiv, "Please enter a valid email address.");
+                    return;
+                }
+
+                if (password.length < 6) {
+                    showAuthError(errorDiv, "Password must be at least 6 characters long.");
+                    return;
+                }
+
+                createUserWithEmailAndPassword(auth, email, password)
+                    .then(userCredential => {
+                        const user = userCredential.user;
+                        const userDocRef = doc(db, 'users', user.uid);
+                        const todayStr = getYYYYMMDD(new Date());
+                        
+                        return setDoc(userDocRef, {
+                            name: name,
+                            email: email,
+                            currentCalories: 0,
+                            goalCalories: 2000,
+                            badges: [],
+                            lastActiveDate: todayStr,
+                            lastGoalDate: null,
+                            streak: 0
+                        }).then(() => signOut(auth));
+                    })
+                    .then(() => {
+                        signupPage.classList.add('hidden');
+                        loginPage.classList.remove('hidden');
+                        nameInput.value = '';
+                        emailInput.value = '';
+                        passwordInput.value = '';
+                        showAuthSuccess(document.getElementById('login-error'), "Account created! Please log in.");
+                    })
+                    .catch(error => {
+                        let friendlyMessage = "An unknown error occurred. Please try again.";
+                        if (error.code === 'auth/email-already-in-use') {
+                            friendlyMessage = "This email is already in use. Please log in.";
+                        }
+                        showAuthError(errorDiv, friendlyMessage);
+                    });
+            }
+            
+            function handleEmailLogin(e) {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+                const errorDiv = document.getElementById('login-error');
+                errorDiv.classList.add('hidden');
+
+                if (!email || !password) {
+                    showAuthError(errorDiv, "Email and password are required.");
+                    return;
+                }
+                 
+                signInWithEmailAndPassword(auth, email, password)
+                    .catch(error => {
+                        let friendlyMessage = "An unknown error occurred. Please try again.";
+                        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                           friendlyMessage = "Invalid email or password. Please try again.";
+                        }
+                        showAuthError(errorDiv, friendlyMessage);
+                    });
+            }
+
+            function showAuthSuccess(element, message) {
+                element.textContent = message;
+                element.className = 'auth-success';
+                element.classList.remove('hidden');
+            }
+            
+            function showAuthError(element, message) {
+                element.textContent = message.replace('Firebase: ', '');
+                element.className = 'auth-error';
+                element.classList.remove('hidden');
+            }
+
+            function updateAllUI() {
+                document.getElementById('current-calories').textContent = userData.currentCalories || 0;
+                document.getElementById('goal-calories').textContent = userData.goalCalories || 2000;
+                let progress = ((userData.currentCalories || 0) / (userData.goalCalories || 2000)) * 100;
+                document.getElementById('calorie-progress').style.width = `${Math.min(progress, 100)}%`;
+                
+                document.getElementById('profile-name').textContent = userData.name || 'User';
+                document.getElementById('profile-email').textContent = userData.email || '';
+                
+                renderBadges();
+            }
+
+            function renderBadges() {
+                const badgesContainer = document.getElementById('badges-container');
+                const profileBadgesContainer = document.getElementById('profile-badges-container');
+                const noBadgesMsg = document.getElementById('no-badges-message');
+                const profileNoBadgesMsg = document.getElementById('profile-no-badges');
+                
+                badgesContainer.innerHTML = '';
+                profileBadgesContainer.innerHTML = ''; 
+                
+                if (userData.badges && userData.badges.length > 0) {
+                    noBadgesMsg.classList.add('hidden');
+                    profileNoBadgesMsg.classList.add('hidden');
+                    const sortedBadges = [...userData.badges].sort((a, b) => a.goal - b.goal);
+                    sortedBadges.forEach(badge => {
+                        const badgeHTML = `
+                            <div class="flex flex-col items-center text-center">
+                                <div class="w-16 h-16 rounded-full bg-yellow-400 flex items-center justify-center text-white text-2xl shadow-md transform transition-transform duration-300 hover:scale-110">
+                                    <i class="fas fa-medal"></i>
+                                </div>
+                                <p class="text-sm font-semibold mt-2 text-gray-700">${badge.goal} kcal</p>
+                                <p class="text-xs text-gray-500">Goal Achieved!</p>
+                            </div>
+                        `;
+                        badgesContainer.innerHTML += badgeHTML;
+                        profileBadgesContainer.innerHTML += badgeHTML;
+                    });
+                } else {
+                    badgesContainer.innerHTML = `<div id="no-badges-message" class="text-center text-gray-400 dark:text-gray-500 p-4">No badges earned yet. Snap meals to start!</div>`;
+                    profileBadgesContainer.innerHTML = `<div id="profile-no-badges" class="text-center text-gray-400 dark:text-gray-500 p-4">No badges yet.</div>`;
+                }
+            }
+
+            function getYYYYMMDD(date) {
+                return date.toISOString().split('T')[0];
+            }
+
+            async function handleDailyLoginChecks(currentUserData) {
+                const todayStr = getYYYYMMDD(new Date());
+                const lastActive = currentUserData.lastActiveDate;
+                
+                if (todayStr === lastActive) return;
+
+                const userDocRef = doc(db, 'users', userId);
+                let updates = { lastActiveDate: todayStr, currentCalories: 0 }; 
+                
+                const lastGoal = currentUserData.lastGoalDate;
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const yesterdayStr = getYYYYMMDD(yesterday);
+
+                if (lastGoal !== yesterdayStr && lastGoal !== todayStr) {
+                    updates.streak = 0;
+                    if (currentUserData.badges && currentUserData.badges.length > 0) {
+                        const sortedBadges = [...userData.badges].sort((a, b) => new Date(a.date) - new Date(b.date));
+                        sortedBadges.pop(); 
+                        updates.badges = sortedBadges;
+                        updates.goalCalories = sortedBadges.length > 0 ? sortedBadges[sortedBadges.length - 1].goal + 50 : 2000;
+                        showStreakNotification("You missed a day and lost a badge. Keep going!");
+                    }
+                }
+                
+                await updateDoc(userDocRef, updates);
+            }
+            
+            function showStreakNotification(message) {
+                streakNotification.textContent = message;
+                streakNotification.classList.remove('hidden');
+                setTimeout(() => {
+                   streakNotification.classList.add('hidden');
+                }, 5000);
+            }
+
+            function switchSection(targetSectionId) {
+                navButtons.forEach(button => {
+                    button.classList.toggle('text-green-500', button.dataset.section === targetSectionId);
+                    button.classList.toggle('text-gray-400', button.dataset.section !== targetSectionId);
+                    button.classList.toggle('dark:text-gray-500', button.dataset.section !== targetSectionId);
+                });
+                Object.values(sections).forEach(section => section.classList.add('hidden'));
+                sections[targetSectionId].classList.remove('hidden');
+            }
+
+            function initializeCamera() {
+                chatInput.disabled = false; sendChatButton.disabled = true;
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                        .then(stream => { video.srcObject = stream; video.play(); })
+                        .catch(err => {
+                            console.error("Error accessing camera: ", err);
+                            video.parentElement.classList.add('hidden'); snapButton.classList.add('hidden'); cameraPermissionError.classList.remove('hidden');
+                        });
+                }
+            }
+            
+            function handleSnap() {
+                const context = canvas.getContext('2d');
+                canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                analyzeImage(canvas.toDataURL('image/png').split(',')[1]);
+            }
+
+            function handleImageUpload() {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => analyzeImage(e.target.result.split(',')[1]);
+                    reader.readAsDataURL(this.files[0]);
+                }
+            }
+
+            async function analyzeImage(base64ImageData) {
+                setLoadingState(true, "Analyzing your meal...");
+                const prompt = `Analyze the attached image. Is this an image of food? Respond in a strict JSON format. If it's food, provide: {"is_food": true, "name": "...", "calories": "...", "ingredients": ["...", "..."], "uses": "...", "recommendations": "..."}. The calories value should be a single number representing an average if there's a range. If not food, respond with: {"is_food": false}.`;
+                const payload = { contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: "image/png", data: base64ImageData } }] }] };
+                try {
+                    const data = await callGemini(payload);
+                    if (data.is_food) { displayMealInfo(data); } else { showError("Please Snap food items !!"); }
+                } catch (error) { console.error("Error analyzing image:", error); showError("Sorry, something went wrong. Please try again."); } finally { setLoadingState(false); }
+            }
+            
+            async function generateRecipe() {
+                if (!currentMealData) return;
+                setLoadingState(true, "Generating your recipe...");
+                mealInfo.classList.add('hidden'); generateRecipeButton.classList.add('hidden');
+                const prompt = `Generate a simple, easy-to-follow recipe for "${currentMealData.name}". The ingredients are approximately: ${currentMealData.ingredients.join(', ')}. Provide the recipe in HTML format within a single div. Use <h4> for subheadings like 'Ingredients' and 'Instructions', <ul> or <ol> for lists. Do not use any markdown formatting like *, **, or \`\`.`;
+                const payload = { contents: [{ parts: [{ text: prompt }] }] };
+                try {
+                    const text = await callGemini(payload, true);
+                    document.getElementById('recipe-title').innerText = `Recipe: ${currentMealData.name}`;
+                    document.getElementById('recipe-content').innerHTML = text; // Directly setting HTML as requested from AI
+                    recipeDisplay.classList.remove('hidden'); snapAgainButton.classList.remove('hidden');
+                } catch(error) { console.error("Error generating recipe:", error); showError("Could not generate recipe. Please try again."); mealInfo.classList.remove('hidden'); } finally { setLoadingState(false); }
+            }
+            
+            async function handleChatSend() {
+                const userMessage = chatInput.value.trim();
+                if (!userMessage) return;
+                appendMessage(userMessage, 'user'); chatInput.value = ''; sendChatButton.disabled = true; chatLoader.classList.remove('hidden');
+                const systemPrompt = "You are an expert AI Nutritionist. Your role is to provide helpful, safe, and accurate information related to food, diet, health, and nutrition. Do not answer questions outside of this scope. If a user asks an unrelated question, politely decline and steer the conversation back to nutrition. Do not provide medical advice; instead, suggest consulting a healthcare professional. Respond in plain text without any markdown formatting.";
+                const payload = { contents: [{ parts: [{ text: userMessage }] }], systemInstruction: { parts: [{ text: systemPrompt }] }, };
+                try {
+                    const aiMessage = await callGemini(payload, true);
+                    appendMessage(aiMessage, 'ai');
+                } catch(error) { console.error("Error with chat:", error); appendMessage("Sorry, I'm having trouble connecting. Please try again.", 'ai'); } finally { chatLoader.classList.add('hidden'); }
+            }
+            
+            async function callGemini(payload, expectText = false) {
+                const response = await fetchWithRetry(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error(`API request failed with status ${response.status}`);
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error("Invalid response structure from API.");
+                if (expectText) return text;
+                return JSON.parse(text.replace(/```json\n|```/g, '').trim());
+            }
+
+            async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+                for (let i = 0; i < retries; i++) {
+                    try {
+                        const response = await fetch(url, options);
+                        if (response.ok) return response;
+                        if (response.status >= 400 && response.status < 500) break;
+                    } catch (error) { console.warn(`Attempt ${i + 1} failed. Retrying...`); }
+                    await new Promise(res => setTimeout(res, delay * (i + 1)));
+                }
+                return fetch(url, options);
+            }
+
+            function displayMealInfo(data) {
+                currentMealData = data;
+                document.getElementById('meal-name').textContent = data.name || "N/A";
+                document.getElementById('meal-calories').textContent = data.calories || "N/A";
+                document.getElementById('meal-ingredients').textContent = data.ingredients?.join(', ') || "N/A";
+                document.getElementById('meal-uses').textContent = data.uses || "N/A";
+                document.getElementById('meal-recommendations').textContent = data.recommendations || "N/A";
+                const calories = parseInt(data.calories, 10);
+                if (!isNaN(calories)) { updateCalorieTracker(calories); }
+                mealInfo.classList.remove('hidden');
+                snapAgainButton.classList.remove('hidden');
+                generateRecipeButton.classList.remove('hidden');
+            }
+
+            async function updateCalorieTracker(calories) {
+                if (!userId) return;
+                const newTotalCalories = (userData.currentCalories || 0) + calories;
+                const userDocRef = doc(db, 'users', userId);
+                let updates = { currentCalories: newTotalCalories };
+
+                if (newTotalCalories >= userData.goalCalories && (userData.currentCalories || 0) < userData.goalCalories) {
+                    const newBadge = { goal: userData.goalCalories, date: new Date().toISOString() };
+                    updates.badges = arrayUnion(newBadge);
+                    updates.goalCalories = userData.goalCalories + 50;
+                    updates.lastGoalDate = getYYYYMMDD(new Date()); 
+                    updates.streak = (userData.streak || 0) + 1;
+                }
+                
+                await updateDoc(userDocRef, updates);
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message; errorMessage.classList.remove('hidden');
+                snapAgainButton.classList.remove('hidden'); mealInfo.classList.add('hidden');
+            }
+
+            function cleanMarkdown(text) {
+                if (!text) return '';
+                return text.replace(/[#*_`~>]/g, '');
+            }
+
+            function appendMessage(message, sender) {
+                const messageWrapper = document.createElement('div');
+                const messageBubble = document.createElement('div');
+                messageWrapper.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+                messageBubble.className = `p-3 rounded-lg max-w-xs lg:max-w-md ${sender === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}`;
+                const cleanedMessage = (sender === 'ai') ? cleanMarkdown(message) : message;
+                messageBubble.innerText = cleanedMessage;
+                messageWrapper.appendChild(messageBubble); chatWindow.appendChild(messageWrapper);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            function setLoadingState(isLoading, message = "Loading...") {
+                if (isLoading) {
+                    loader.querySelector('p').textContent = message;
+                    loader.classList.remove('hidden'); video.parentElement.classList.add('hidden');
+                    snapButton.classList.add('hidden'); cameraPermissionError.classList.add('hidden');
+                    errorMessage.classList.add('hidden'); snapAgainButton.classList.add('hidden');
+                } else { loader.classList.add('hidden'); }
+            }
+
+            function resetSnapView() {
+                currentMealData = null;
+                if (!cameraPermissionError.classList.contains('hidden')) { cameraPermissionError.classList.remove('hidden'); } 
+                else { video.parentElement.classList.remove('hidden'); snapButton.classList.remove('hidden'); }
+                mealInfo.classList.add('hidden'); recipeDisplay.classList.add('hidden');
+                loader.classList.add('hidden'); errorMessage.classList.add('hidden');
+                snapAgainButton.classList.add('hidden'); generateRecipeButton.classList.add('hidden');
+            }
+            
+           
+            function toggleDarkMode() {
+                if (darkModeToggle.checked) {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('darkMode', 'enabled');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('darkMode', 'disabled');
+                }
+            }
+            
+            function showRandomNotification() {
+                const messages = [
+                    "Great job tracking today! Consistency is key.",
+                    "Did you know? Drinking water can boost your metabolism.",
+                    "You're one step closer to your goal. Keep it up!",
+                    "A healthy outside starts from the inside.",
+                    "You've earned a new badge! Check your profile."
+                ];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                const notification = document.getElementById('custom-notification');
+                document.getElementById('notification-message').textContent = message;
+                
+                notification.classList.remove('hidden');
+                setTimeout(() => {
+                    notification.classList.add('hidden');
+                }, 4000);
+            }
+            
+            function showPrivacyPage() {
+                settingsOverlayContainer.classList.remove('hidden');
+                privacyPage.classList.remove('hidden');
+            }
+
+           
+            if (localStorage.getItem('darkMode') === 'enabled') {
+                document.documentElement.classList.add('dark');
+                darkModeToggle.checked = true;
+            }
+            initializeFirebase();
+        });
+    </script>
+</body>
+</html>
+
